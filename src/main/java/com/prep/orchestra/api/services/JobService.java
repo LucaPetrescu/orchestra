@@ -1,9 +1,12 @@
-package com.prep.orchestra.api.service;
+package com.prep.orchestra.api.services;
 
 import com.prep.orchestra.api.data.entities.Job;
-import com.prep.orchestra.api.data.repository.JobRepository;
+import com.prep.orchestra.api.data.repositories.JobRepository;
 import com.prep.orchestra.api.data.responses.JobRequest;
 import com.prep.orchestra.api.data.responses.JobResponse;
+import com.prep.orchestra.api.data.responses.PageResponse;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,9 +34,25 @@ public class JobService {
     }
 
     @Transactional(readOnly = true)
-    public List<JobResponse> findAll() {
-        return jobRepository.findAll().stream()
-                .map(JobResponse::from)
-                .toList();
+    public PageResponse<JobResponse> findAll(Long cursor, int size) {
+        int limit = Math.clamp(size, 1, 100);
+
+        boolean hasNext = false;
+
+        Pageable pageable = PageRequest.of(0, limit + 1);
+        List<Job> fetchedJobs = jobRepository.fetchPage(cursor, pageable);
+
+        if(fetchedJobs.size() > limit) {
+            hasNext = true;
+        }
+
+        Long nextCursor = null;
+
+        List<JobResponse> fetchedJobsResponse = fetchedJobs.stream().map(JobResponse::from).toList();
+        if(hasNext) {
+            nextCursor = fetchedJobs.getLast().getId();
+        }
+
+        return new PageResponse<>(fetchedJobsResponse, nextCursor);
     }
 }
