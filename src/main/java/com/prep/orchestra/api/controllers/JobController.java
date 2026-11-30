@@ -4,6 +4,7 @@ import com.prep.orchestra.api.data.entities.Job;
 import com.prep.orchestra.api.data.responses.JobRequest;
 import com.prep.orchestra.api.data.responses.JobResponse;
 import com.prep.orchestra.api.data.responses.PageResponse;
+import com.prep.orchestra.api.services.IdempotencyService;
 import com.prep.orchestra.api.services.JobService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,9 +16,11 @@ import org.springframework.web.bind.annotation.*;
 public class JobController {
 
     private final JobService jobService;
+    private final IdempotencyService idempotencyService;
 
-    public JobController(JobService jobService) {
+    public JobController(JobService jobService, IdempotencyService idempotencyService) {
         this.jobService = jobService;
+        this.idempotencyService = idempotencyService;
     }
 
     @GetMapping("/hello-world")
@@ -26,11 +29,10 @@ public class JobController {
     }
 
     @PostMapping
-    public ResponseEntity<Void> submitJob(@RequestBody Job job) {
+    public ResponseEntity<?> submitJob(@RequestBody Job job, @RequestHeader("Idempotency-Key") String idempotencyKey) {
         JobRequest jobRequest = new JobRequest(job.getJobType(), job.getJobStatus());
-        jobService.create(jobRequest);
 
-        return ResponseEntity.noContent().build();
+        return idempotencyService.executeIdempotent(idempotencyKey, jobRequest, () -> ResponseEntity.status(HttpStatus.CREATED).body(jobService.create(jobRequest)));
     }
 
     @GetMapping("/{id}")
