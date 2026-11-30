@@ -1,4 +1,4 @@
-package com.prep.orchestra.api.data.responses;
+package com.prep.orchestra.api.data.contracts;
 
 import com.prep.orchestra.api.data.entities.Job;
 import com.prep.orchestra.api.data.enums.JobStatus;

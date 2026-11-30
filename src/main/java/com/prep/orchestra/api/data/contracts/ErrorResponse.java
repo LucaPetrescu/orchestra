@@ -1,4 +1,4 @@
-package com.prep.orchestra.api.data.responses;
+package com.prep.orchestra.api.data.contracts;
 
 public record ErrorResponse(String code, String message, String field) {
 

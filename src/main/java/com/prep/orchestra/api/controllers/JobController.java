@@ -1,9 +1,8 @@
 package com.prep.orchestra.api.controllers;
 
-import com.prep.orchestra.api.data.entities.Job;
-import com.prep.orchestra.api.data.responses.JobRequest;
-import com.prep.orchestra.api.data.responses.JobResponse;
-import com.prep.orchestra.api.data.responses.PageResponse;
+import com.prep.orchestra.api.data.contracts.JobRequest;
+import com.prep.orchestra.api.data.contracts.JobResponse;
+import com.prep.orchestra.api.data.contracts.PageResponse;
 import com.prep.orchestra.api.services.IdempotencyService;
 import com.prep.orchestra.api.services.JobService;
 import org.springframework.http.HttpStatus;

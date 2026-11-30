@@ -2,9 +2,9 @@ package com.prep.orchestra.api.services;
 
 import com.prep.orchestra.api.data.entities.Job;
 import com.prep.orchestra.api.data.repositories.JobRepository;
-import com.prep.orchestra.api.data.responses.JobRequest;
-import com.prep.orchestra.api.data.responses.JobResponse;
-import com.prep.orchestra.api.data.responses.PageResponse;
+import com.prep.orchestra.api.data.contracts.JobRequest;
+import com.prep.orchestra.api.data.contracts.JobResponse;
+import com.prep.orchestra.api.data.contracts.PageResponse;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;

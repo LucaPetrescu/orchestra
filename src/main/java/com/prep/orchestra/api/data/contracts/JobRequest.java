@@ -1,14 +1,14 @@
-package com.prep.orchestra.api.data.responses;
+package com.prep.orchestra.api.data.contracts;
 
 import com.prep.orchestra.api.data.enums.JobStatus;
 import com.prep.orchestra.api.data.enums.JobType;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 public record JobRequest (
-        @NotBlank
+        @NotNull
         JobType jobType,
 
-        @NotBlank
+        @NotNull
         JobStatus jobStatus
 ) {
 
