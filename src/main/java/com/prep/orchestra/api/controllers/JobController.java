@@ -29,9 +29,7 @@ public class JobController {
     }
 
     @PostMapping
-    public ResponseEntity<?> submitJob(@RequestBody Job job, @RequestHeader("Idempotency-Key") String idempotencyKey) {
-        JobRequest jobRequest = new JobRequest(job.getJobType(), job.getJobStatus());
-
+    public ResponseEntity<?> submitJob(@RequestBody JobRequest jobRequest, @RequestHeader("Idempotency-Key") String idempotencyKey) {
         return idempotencyService.executeIdempotent(idempotencyKey, jobRequest, () -> ResponseEntity.status(HttpStatus.CREATED).body(jobService.create(jobRequest)));
     }
 
