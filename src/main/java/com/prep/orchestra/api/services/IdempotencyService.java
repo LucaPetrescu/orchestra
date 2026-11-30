@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.security.MessageDigest;
@@ -72,15 +73,15 @@ public class IdempotencyService {
             byte[] json = objectMapper.writeValueAsBytes(requestBody);
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             return HexFormat.of().formatHex(digest.digest(json));
-        } catch (JsonProcessingException | NoSuchAlgorithmException e) {
-            throw new IllegalStateException("Request konnte nicht gehasht werden", e);
+        } catch (JacksonException | NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Request could not be hashed", e);
         }
     }
 
     private String serialize(Object body) {
         try {
             return objectMapper.writeValueAsString(body);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Response could not be serialized", e);
         }
     }
@@ -89,9 +90,8 @@ public class IdempotencyService {
         try {
             Object body = objectMapper.readValue(record.getResponseBody(), Object.class);
             return ResponseEntity.status(record.getResponseStatus()).body(body);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Response could not be restored", e);
         }
     }
-
 }
