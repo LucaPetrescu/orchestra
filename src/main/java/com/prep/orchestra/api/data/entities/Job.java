@@ -21,9 +21,11 @@ public class Job {
     private Long id;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "type", nullable = false, length = 32)
     private JobType jobType;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 16)
     private JobStatus jobStatus;
 
     @CreationTimestamp

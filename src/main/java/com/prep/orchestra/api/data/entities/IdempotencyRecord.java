@@ -26,7 +26,7 @@ public class IdempotencyRecord {
 
     private Integer responseStatus;
 
-    @Lob
+    @Column(length = 8192)
     private String responseBody;
 
     @CreationTimestamp
