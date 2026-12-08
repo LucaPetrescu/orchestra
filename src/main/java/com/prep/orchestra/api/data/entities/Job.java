@@ -33,6 +33,9 @@ public class Job {
     @Column(name = "idempotency_key", length = 255)
     private String idempotencyKey;
 
+    @Version
+    private long version;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "type", nullable = false, length = 32)
     private JobType jobType;
