@@ -1,12 +1,16 @@
 package com.prep.orchestra.api.data.entities;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.Instant;
 
 @Entity
 @Table(name = "tenants")
+@Getter
+@NoArgsConstructor
 public class Tenant {
 
     @Id
