@@ -1,5 +1,6 @@
 package com.prep.orchestra;
 
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
@@ -8,6 +9,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 public class IsolationLevelTest {
@@ -56,6 +59,78 @@ public class IsolationLevelTest {
                 sql)) {
             ps.setString(1, status);
             ps.setLong(2, id);
+            ps.executeUpdate();
+        }
+    }
+
+    @Test
+    void readCommitted_allowsLostUpdate() throws Exception {
+        long id = insertJob();
+
+        try(Connection a = dataSource.getConnection();
+            Connection b = dataSource.getConnection()) {
+
+            a.setAutoCommit(false);
+            b.setAutoCommit(false);
+            a.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
+            b.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
+
+            assertEquals("PENDING", readStatus(a, id));   // A's snapshot
+            assertEquals("PENDING", readStatus(b, id));   // B's snapshot
+
+            updateStatus(a, id, "RUNNING");               // A writes
+            a.commit();
+
+            updateStatus(b, id, "SUCCEEDED");             // B writes from the stale read
+            b.commit();
+        }
+
+        try(Connection c = dataSource.getConnection()) {
+            assertEquals("SUCCEEDED", readStatus(c, id));
+        }
+
+        try (Connection c = dataSource.getConnection();
+             PreparedStatement ps = c.prepareStatement("delete from jobs where id = ?")) {
+            ps.setLong(1, id);
+            ps.executeUpdate();
+        }
+    }
+
+    @Test
+    void repeatableRead_refuseUpdate() throws Exception {
+        long id = insertJob();
+
+        try(Connection a = dataSource.getConnection();
+            Connection b = dataSource.getConnection()) {
+
+            a.setAutoCommit(false);
+            b.setAutoCommit(false);
+            a.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
+            b.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
+
+            assertEquals("PENDING", readStatus(a, id));   // A's snapshot
+            assertEquals("PENDING", readStatus(b, id));   // B's snapshot
+
+            updateStatus(a, id, "RUNNING");               // A writes
+            a.commit();
+
+            SQLException ex = assertThrows(SQLException.class, () -> {
+                updateStatus(b, id, "SUCCEEDED");
+                b.commit();
+            });
+
+            assertTrue(ex.getMessage().contains("could not serialize access"),
+                    () -> "unexpected error: " + ex.getMessage());
+            b.rollback();
+        }
+
+        try(Connection c = dataSource.getConnection()) {
+            assertEquals("RUNNING", readStatus(c, id));
+        }
+
+        try (Connection c = dataSource.getConnection();
+             PreparedStatement ps = c.prepareStatement("delete from jobs where id = ?")) {
+            ps.setLong(1, id);
             ps.executeUpdate();
         }
     }
