@@ -3,6 +3,7 @@ package com.prep.orchestra.api.controllers;
 import com.prep.orchestra.api.data.contracts.JobRequest;
 import com.prep.orchestra.api.data.contracts.JobResponse;
 import com.prep.orchestra.api.data.contracts.PageResponse;
+import com.prep.orchestra.api.data.enums.JobStatus;
 import com.prep.orchestra.api.services.IdempotencyService;
 import com.prep.orchestra.api.services.JobService;
 import jakarta.validation.Valid;
@@ -45,8 +46,12 @@ public class JobController {
     }
 
     @GetMapping
-    public ResponseEntity<PageResponse<JobResponse>> getJobs(@RequestParam(required = false) @Positive Long cursor, @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return ResponseEntity.ok(jobService.findAll(cursor, size));
+    public ResponseEntity<PageResponse<JobResponse>> getJobs(
+            @RequestParam @Positive Long tenantId,
+            @RequestParam JobStatus status,
+            @RequestParam(required = false) String cursor,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return ResponseEntity.ok(jobService.findAll(tenantId, status, cursor, size));
     }
 
 }

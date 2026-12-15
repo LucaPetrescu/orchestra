@@ -1,9 +1,12 @@
 package com.prep.orchestra.api.exceptions.exceptionhandler;
 
 import com.prep.orchestra.api.data.contracts.ErrorResponse;
+import com.prep.orchestra.api.exceptions.InvalidCursorException;
 import com.prep.orchestra.api.exceptions.NotFoundException;
+import jakarta.persistence.OptimisticLockException;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -62,6 +65,11 @@ public class ApiExceptionHandler {
         return buildResponse(HttpStatus.NOT_FOUND, "JOB_NOT_FOUND", ex.getMessage(), null);
     }
 
+    @ExceptionHandler(InvalidCursorException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidCursor(InvalidCursorException ex) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "INVALID_CURSOR", ex.getMessage(), "cursor");
+    }
+
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorResponse> handleNoResource(NoResourceFoundException ex) {
         return buildResponse(HttpStatus.NOT_FOUND, "NOT_FOUND", "no such endpoint " + ex.getResourcePath(), null);
@@ -77,6 +85,12 @@ public class ApiExceptionHandler {
         log.error("Unhandled exception", ex);
         return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR",
                 "Unexpected error", null);
+    }
+
+    @ExceptionHandler({OptimisticLockException.class, OptimisticLockingFailureException.class})
+    public ResponseEntity<ErrorResponse> handleOptimisticLockFailure(Exception ex) {
+        return buildResponse(HttpStatus.CONFLICT, "JOB_CONFLICT",
+                "job was modified concurrently; re-read it and retry", null);
     }
 
     private ResponseEntity<ErrorResponse> buildResponse(HttpStatus status, String code,

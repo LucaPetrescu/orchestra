@@ -2,9 +2,11 @@ package com.prep.orchestra.api.services;
 
 import com.prep.orchestra.api.data.entities.Job;
 import com.prep.orchestra.api.data.repositories.JobRepository;
+import com.prep.orchestra.api.data.contracts.JobCursor;
 import com.prep.orchestra.api.data.contracts.JobRequest;
 import com.prep.orchestra.api.data.contracts.JobResponse;
 import com.prep.orchestra.api.data.contracts.PageResponse;
+import com.prep.orchestra.api.data.enums.JobStatus;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -34,25 +36,25 @@ public class JobService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<JobResponse> findAll(Long cursor, int size) {
+    public PageResponse<JobResponse> findAll(Long tenantId, JobStatus status, String cursor, int size) {
         int limit = Math.clamp(size, 1, 100);
-
-        boolean hasNext = false;
-
         Pageable pageable = PageRequest.of(0, limit + 1);
-        List<Job> fetchedJobs = jobRepository.fetchPage(cursor, pageable);
 
-        if(fetchedJobs.size() > limit) {
-            hasNext = true;
-        }
+        List<Job> fetchedJobs = (cursor == null || cursor.isBlank())
+                ? jobRepository.findFirstPage(tenantId, status, pageable)
+                : fetchAfter(tenantId, status, cursor, pageable);
 
-        Long nextCursor = null;
+        boolean hasNext = fetchedJobs.size() > limit;
+        List<Job> page = hasNext ? fetchedJobs.subList(0, limit) : fetchedJobs;
 
-        List<JobResponse> fetchedJobsResponse = fetchedJobs.stream().map(JobResponse::from).toList();
-        if(hasNext) {
-            nextCursor = fetchedJobs.getLast().getId();
-        }
+        String nextCursor = hasNext ? JobCursor.encode(page.getLast()) : null;
+        List<JobResponse> items = page.stream().map(JobResponse::from).toList();
 
-        return new PageResponse<>(fetchedJobsResponse, nextCursor);
+        return new PageResponse<>(items, nextCursor);
+    }
+
+    private List<Job> fetchAfter(Long tenantId, JobStatus status, String cursor, Pageable pageable) {
+        JobCursor decoded = JobCursor.decode(cursor);
+        return jobRepository.findPageAfter(tenantId, status, decoded.createdAt(), decoded.id(), pageable);
     }
 }

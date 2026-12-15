@@ -51,4 +51,8 @@ public class Job {
         this.jobType = jobType;
         this.jobStatus = jobStatus;
     }
+
+    public void transitionTo(JobStatus next) {
+        this.jobStatus = next;
+    }
 }
